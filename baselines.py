@@ -1,4 +1,5 @@
-"""Phase 2 baselines: LightGBM (C1, transaction features only) and a simple MLP on the same features.
+"""Tree and MLP models: LightGBM on transaction features (C1), LightGBM + subgraph features (C2, model "lgbm_c2"),
+and a simple MLP on transaction features.
 
 Settings:
   id          - standard temporal split, all patterns in training
@@ -28,6 +29,11 @@ y = df["IsLaundering"].values.astype(np.int8)
 split = df["split"].values
 pat = df["patterns"].values
 is_p = {p: np.array([p in s for s in pat]) for p in PATTERNS}
+GRAPH = []
+if "lgbm_c2" in args.models:
+    g = pd.read_parquet(Path(__file__).parent / "aml_data" / "graph_features.parquet")
+    GRAPH = list(g.columns)
+    df = pd.concat([df, g], axis=1)
 
 def best_threshold(yv, sv):
     pr, rc, th = precision_recall_curve(yv, sv)
@@ -36,9 +42,9 @@ def best_threshold(yv, sv):
     return float(th[i]), float(f1[i])
 
 # ---------------- models ----------------
-def run_lgbm(tr, va, te, seed):
+def run_lgbm(tr, va, te, seed, extra=()):
     import lightgbm as lgb
-    X = df[NUM + CAT]
+    X = df[NUM + CAT + list(extra)]
     # v2: scale_pos_weight=10 made val PR-AUC peak at round 1 (degenerate runs); removed and regularized
     params = dict(objective="binary", learning_rate=0.02, num_leaves=31, min_child_samples=200,
                   feature_fraction=0.9, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0,
@@ -47,7 +53,9 @@ def run_lgbm(tr, va, te, seed):
     dva = lgb.Dataset(X[va], y[va], categorical_feature=CAT, reference=dtr)
     m = lgb.train(params, dtr, num_boost_round=1500, valid_sets=[dva],
                   callbacks=[lgb.early_stopping(150, verbose=False)])
-    hp = {**params, "num_boost_round_max": 1500, "early_stopping": 150, "best_iteration": m.best_iteration}
+    hp = {**params, "num_boost_round_max": 1500, "early_stopping": 150, "best_iteration": m.best_iteration,
+          "features": NUM + CAT + list(extra)}
+    imp = m.feature_importance("gain"); hp["gain_importance"] = dict(zip(X.columns, (imp / imp.sum()).round(4).tolist()))
     return m.predict(X[va], num_iteration=m.best_iteration), m.predict(X[te], num_iteration=m.best_iteration), hp
 
 def run_mlp(tr, va, te, seed):
@@ -89,7 +97,7 @@ def run_mlp(tr, va, te, seed):
     net.load_state_dict(best_state)
     return predict(va_idx), predict(te_idx), hp
 
-MODELS = {"lgbm": run_lgbm, "mlp": run_mlp}
+MODELS = {"lgbm": run_lgbm, "mlp": run_mlp, "lgbm_c2": lambda tr, va, te, seed: run_lgbm(tr, va, te, seed, GRAPH)}
 
 # ---------------- experiment loop ----------------
 settings = []

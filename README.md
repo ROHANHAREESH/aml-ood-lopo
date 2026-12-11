@@ -16,9 +16,12 @@ standard in-distribution (*ID*) split.
 | Path | What it does |
 |---|---|
 | `prepare.py` | Parses the transactions and the patterns file, attaches pattern/attempt labels to transactions, builds transaction-level features and the 60/20/20 temporal split → `aml_data/hi_small.parquet`, `results/data_stats.json` |
-| `baselines.py` | Trains and evaluates LightGBM (C1) and an MLP on the ID split and all 8 LOPO splits; appends one JSON line per run to `results/runs.jsonl` |
+| `graph_features.py` | C2 subgraph features for every transaction (degrees, same-day degrees, counterparty banks, reciprocity, 3-cycles, 2-hop paths) → `aml_data/graph_features.parquet` |
+| `baselines.py` | Trains and evaluates LightGBM (C1), LightGBM + subgraph features (C2, `lgbm_c2`) and an MLP on the ID split and all 8 LOPO splits; appends one JSON line per run to `results/runs.jsonl` |
+| `gnn.py` | Edge-classification GNN (C3; C4 adds temporal features): GINE layers with reverse message passing over the account graph, full-batch on CPU |
+| `make_diagram.py` | Pipeline summary figure `results/fig_pipeline.png` |
 | `summarize.py` | Aggregates `runs.jsonl` into `results/table_id_overall.csv`, `results/table_pattern_gap.csv` and `results/fig_pattern_recall.png` |
-| `build_phase2_report.py` | Builds the Phase 2 report PDF from `results/` (optional) |
+| `build_phase2_report.py`, `build_phase3_report.py` | Build the course report PDFs from `results/` (optional, macOS fonts) |
 | `results/` | Experiment log and the tables/figure reported so far |
 
 ## Setup
@@ -49,13 +52,16 @@ If the direct download is refused, sign in to Kaggle and download the two files 
 ## Reproduce the results
 
 ```bash
-python3 prepare.py                        # ~10 s
-python3 baselines.py --seeds 0,1,2        # 54 runs, ~15 min on an Apple M5 CPU
-python3 summarize.py                      # tables + figure in results/
+python3 prepare.py                                          # ~10 s
+python3 graph_features.py                                   # ~10 s
+python3 baselines.py --models lgbm,mlp,lgbm_c2 --seeds 0,1,2  # 81 runs, ~55 min on an Apple M5 CPU
+python3 gnn.py --models gnn_c3,gnn_c4 --settings id,lopo --seeds 0 \
+       --steps 400 --eval_every 20 --patience 5 --lr 0.01   # ~20–30 min per run on CPU
+python3 summarize.py                                        # tables + figure in results/
 ```
 
 `baselines.py` appends to `results/runs.jsonl`; delete that file first for a clean rerun. Options:
-`--models lgbm,mlp`, `--settings id,lopo`, `--seeds 0,1,2`.
+`--models lgbm,mlp,lgbm_c2`, `--settings id,lopo`, `--seeds 0,1,2`.
 
 ### Protocol
 
@@ -76,8 +82,11 @@ python3 summarize.py                      # tables + figure in results/
 |---|---|---|---|
 | LightGBM, transaction features (C1) | 0.259 ± 0.017 | 0.179 ± 0.000 | +2.1 points |
 | MLP, transaction features | 0.219 ± 0.026 | 0.178 ± 0.007 | −0.6 points |
+| LightGBM + subgraph features (C2) | 0.664 ± 0.006 | 0.657 ± 0.003 | +4.6 points (PR-AUC gap > 0 on all 8 patterns) |
 
-Transaction-only models show no gap distinguishable from seed noise: without the transaction graph they cannot
+Graph structure raises detection sharply and introduces a real OOD gap: with subgraph features, holding a
+pattern out lowers its recall by up to 9.5 points (STACK) and its PR-AUC on every pattern, yet held-out recall stays
+about twice that of the transaction-only model. Transaction-only models show no gap distinguishable from seed noise: without the transaction graph they cannot
 represent a pattern's shape, so they have little pattern-specific knowledge to lose. Per-pattern numbers are in
 `results/table_pattern_gap.csv`.
 
@@ -88,8 +97,8 @@ stopping fired at round 1 for 2 of 3 seeds; it is excluded from the tables.
 
 - [x] Data pipeline, pattern labelling, ID + LOPO splits, experiment logging
 - [x] Baselines: LightGBM (C1) and MLP on transaction features
-- [ ] C2: LightGBM + subgraph features (fan-in/out, cycles, scatter-gather)
-- [ ] C3/C4: multigraph GNN without / with temporal features
+- [x] C2: LightGBM + subgraph features (fan-in/out, cycles, scatter-gather)
+- [ ] C3/C4: GNN without / with temporal features (running)
 - [ ] Sensitivity runs (strict LOPO, inductive graph access) and bootstrap CIs
 
 ## Environment used

@@ -37,17 +37,23 @@ B = pd.DataFrame(rows); B.to_csv(R / "table_pattern_gap.csv", index=False)
 print(B.round(3).to_string())
 
 # Figure: ID vs LOPO recall per pattern, one panel per model
-models = list(B.model.unique())
-fig, axes = plt.subplots(1, len(models), figsize=(5.2 * len(models), 3.4), sharey=True)
-axes = np.atleast_1d(axes)
+ORDER = ["mlp", "lgbm", "lgbm_c2", "gnn_c3", "gnn_c4"]
+NAMES = {"lgbm": "LightGBM, transaction features (C1)", "mlp": "MLP, transaction features",
+         "lgbm_c2": "LightGBM + subgraph features (C2)", "gnn_c3": "GNN (C3)", "gnn_c4": "GNN + temporal (C4)"}
+models = [m for m in ORDER if m in set(B.model)]
+ncol = 2; nrow = (len(models) + 1) // 2
+fig, axes = plt.subplots(nrow, ncol, figsize=(10.4, 3.2 * nrow), sharey=True, squeeze=False)
+axes = axes.ravel()
+for ax in axes[len(models):]: ax.axis("off")
 x = np.arange(len(PAT)); w = 0.38
 for ax, m in zip(axes, models):
     b = B[B.model == m].set_index("pattern").loc[PAT]
     ax.bar(x - w/2, b.id_recall, w, yerr=b.id_recall_sd, label="ID (pattern seen)", color="#E07B1F", capsize=2)
     ax.bar(x + w/2, b.lopo_recall, w, yerr=b.lopo_recall_sd, label="LOPO (pattern held out)", color="#7A7A7A", capsize=2)
-    ax.set_title({"lgbm": "LightGBM (C1)", "mlp": "MLP"}.get(m, m), fontsize=10)
+    ax.set_title(NAMES.get(m, m), fontsize=10)
     ax.set_xticks(x); ax.set_xticklabels([p.replace("-", "-\n") for p in PAT], fontsize=7)
     ax.grid(axis="y", alpha=0.3); ax.set_axisbelow(True)
-axes[0].set_ylabel("Recall on pattern (test)"); axes[0].legend(fontsize=8, frameon=False)
+for i in range(0, len(models), ncol): axes[i].set_ylabel("Recall on pattern (test)")
+axes[0].legend(fontsize=8, frameon=False)
 plt.tight_layout(); plt.savefig(R / "fig_pattern_recall.png", dpi=200)
 print("saved figures")
