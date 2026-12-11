@@ -1,0 +1,55 @@
+{
+  "n": 5078345,
+  "laundering": 5177,
+  "laundering_no_pattern": 1968,
+  "patterns": {
+    "BIPARTITE": {
+      "attempts": 49,
+      "txns_train": 139,
+      "txns_val": 50,
+      "txns_test": 74
+    },
+    "CYCLE": {
+      "attempts": 54,
+      "txns_train": 113,
+      "txns_val": 65,
+      "txns_test": 109
+    },
+    "FAN-IN": {
+      "attempts": 40,
+      "txns_train": 117,
+      "txns_val": 64,
+      "txns_test": 137
+    },
+    "FAN-OUT": {
+      "attempts": 48,
+      "txns_train": 137,
+      "txns_val": 65,
+      "txns_test": 140
+    },
+    "GATHER-SCATTER": {
+      "attempts": 51,
+      "txns_train": 216,
+      "txns_val": 99,
+      "txns_test": 401
+    },
+    "RANDOM": {
+      "attempts": 41,
+      "txns_train": 60,
+      "txns_val": 45,
+      "txns_test": 86
+    },
+    "SCATTER-GATHER": {
+      "attempts": 44,
+      "txns_train": 227,
+      "txns_val": 147,
+      "txns_test": 252
+    },
+    "STACK": {
+      "attempts": 43,
+      "txns_train": 169,
+      "txns_val": 157,
+      "txns_test": 140
+    }
+  }
+}

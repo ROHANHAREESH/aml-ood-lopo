@@ -1,0 +1,12 @@
+# Dataset (download from Kaggle, see README) and derived files
+aml_data/
+
+# Generated reports
+reports/
+
+# Python / OS
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+.ipynb_checkpoints/

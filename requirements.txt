@@ -1,0 +1,10 @@
+# Versions used for the reported results (Python 3.14.2, macOS arm64)
+pandas==3.0.2
+pyarrow==24.0.0
+numpy==2.4.4
+scikit-learn==1.8.0
+lightgbm==4.7.0
+torch==2.11.0
+matplotlib==3.10.8
+# only needed for build_phase2_report.py
+reportlab==4.5.0
