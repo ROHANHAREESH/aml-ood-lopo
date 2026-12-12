@@ -1,0 +1,9 @@
+\begin{table}[t]\centering\caption{In-distribution test performance (mean $\pm$ sd over 3 seeds).}\label{tab:overall}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{lcccc}\toprule
+Model & F1 & PR-AUC & Prec. & Rec. \\\midrule
+MLP & 0.219 $\pm$ 0.026 & 0.178 $\pm$ 0.007 & 0.168 & 0.347 \\
+C1 GBT & 0.259 $\pm$ 0.017 & 0.179 $\pm$ 0.000 & 0.307 & 0.226 \\
+C2 GBT+graph & 0.664 $\pm$ 0.006 & 0.657 $\pm$ 0.003 & 0.890 & 0.529 \\
+C3 GNN & 0.547 $\pm$ 0.040 & 0.529 $\pm$ 0.039 & 0.590 & 0.515 \\
+C4 GNN+time & 0.512 $\pm$ 0.125 & 0.480 $\pm$ 0.162 & 0.665 & 0.446 \\
+\bottomrule\end{tabular}\end{table}
