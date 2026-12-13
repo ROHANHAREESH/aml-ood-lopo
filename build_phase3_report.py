@@ -100,8 +100,8 @@ B(["<b>Same rules for every model:</b> fixed hyperparameters (no per-split tunin
    "Adam 1e-2, up to 400 full-graph steps, evaluated every 20, patience 5 evaluations).",
    "<b>Decision threshold:</b> the value that maximizes F1 on validation, frozen before testing. Under LOPO the "
    "validation set contains no pattern <i>p</i>, so the threshold cannot be tuned toward the unseen pattern.",
-   "<b>Seeds:</b> 3 seeds for C1, MLP and C2 on all nine splits; the GNNs, at about 15–30 minutes per run on CPU, use "
-   "1 seed on the LOPO splits and 3 seeds on the ID split."])
+   "<b>Seeds:</b> 3 seeds for C1, MLP, C2 and the C3 GNN on all nine splits; C4, at about 15–30 minutes per GNN run on CPU, "
+   "uses 3 seeds on the ID split and 1 seed on the LOPO splits."])
 
 P("6. Evaluation", h1)
 B(["<b>Overall:</b> minority-class F1, precision, recall and PR-AUC on the test set.",

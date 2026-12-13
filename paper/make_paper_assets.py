@@ -29,7 +29,9 @@ macros = []
 def mac(name, val): macros.append(f"\\newcommand{{\\{name}}}{{{val}}}")
 f3 = lambda x: f"{x:.3f}"
 pm = lambda a: f"{np.mean(a):.3f}" + (f" $\\pm$ {np.std(a, ddof=1):.3f}" if len(a) > 1 else "")
-sgn = lambda x, d=1: (f"+{x:.{d}f}" if x >= 0 else f"$-${-x:.{d}f}")
+def sgn(x, d=1):
+    v = round(float(x), d) + 0.0  # +0.0 turns -0.0 into 0.0
+    return f"+{v:.{d}f}" if v > 0 else (f"{0:.{d}f}" if v == 0 else f"$-${-v:.{d}f}")
 
 # ---------- overall ID table ----------
 rows = []
@@ -66,9 +68,13 @@ for m in models:
         ir = np.mean([x["pattern_recall"][p] for x in idr]); lr = np.mean([x["pattern_recall"][p] for x in lo])
         ia = np.mean([x["pattern_pr_auc"][p] for x in idr]); la = np.mean([x["pattern_pr_auc"][p] for x in lo])
         # paired-by-seed recall gaps where both exist
-        idv = [x["pattern_recall"][p] for x in idr]  # seed spread of ID recall = noise reference
+        idv = [x["pattern_recall"][p] for x in idr]; lov = [x["pattern_recall"][p] for x in lo]
+        ida = [x["pattern_pr_auc"][p] for x in idr]; loa = [x["pattern_pr_auc"][p] for x in lo]
+        # standard error of the ID-LOPO difference (needs >=2 seeds on both sides)
+        se = np.sqrt(np.var(idv, ddof=1) / len(idv) + np.var(lov, ddof=1) / len(lov)) if min(len(idv), len(lov)) > 1 else np.nan
+        sea = np.sqrt(np.var(ida, ddof=1) / len(ida) + np.var(loa, ddof=1) / len(loa)) if min(len(ida), len(loa)) > 1 else np.nan
         gapd[(m, p)] = dict(id_r=ir, lo_r=lr, gap=ir - lr, id_a=ia, lo_a=la, gap_a=ia - la,
-                            sd=np.std(idv, ddof=1) if len(idv) > 1 else np.nan, n=len(lo))
+                            sd=se, se_a=sea, n=len(lo))
 gm_all = [m for m in models if any((m, p) in gapd for p in PAT)]
 gm = [m for m in gm_all if m != "mlp"]  # table omits MLP (reported in text and figure)
 hdr = " & ".join([f"\\multicolumn{{3}}{{c}}{{{MN[m]}}}" for m in gm])
@@ -94,10 +100,15 @@ for m in gm_all:
     best = max(ds, key=lambda d: d["gap"]); bp = [p for p in PAT if gapd.get((m, p)) is best][0]
     mac(f"{k}MaxGapP", PN[bp]); mac(f"{k}MaxGap", sgn(100 * best["gap"]))
     mac(f"{k}LopoSeeds", str(min(d["n"] for d in ds)))
+    if all(np.isfinite(d["sd"]) for d in ds):
+        mac(f"{k}Nclear", str(sum(d["gap"] > 2 * d["sd"] for d in ds)))
+        mac(f"{k}NclearA", str(sum(d["gap_a"] > 2 * d["se_a"] for d in ds)))
+        mac(f"{k}NnegA", str(sum(d["gap_a"] < 0 for d in ds)))
+        mac(f"{k}SEmin", f"{100 * min(d['sd'] for d in ds):.0f}"); mac(f"{k}SEmax", f"{100 * max(d['sd'] for d in ds):.0f}")
 body.append("\\midrule Mean & " + " & ".join(means) + " \\\\")
 (G / "tab_patterns.tex").write_text(
     "\\begin{table*}[t]\\centering\\caption{Recall on each pattern's test transactions when the pattern is in training (ID) "
-    "and when it is withheld (LOPO). $\\Delta$ = ID $-$ LOPO in recall points (positive = lost when unseen). GBTs: means over 3 seeds; GNNs: ID mean over 3 seeds, LOPO 1 seed.}"
+    "and when it is withheld (LOPO). $\\Delta$ = ID $-$ LOPO in recall points (positive = lost when unseen). All values are means over 3 seeds, except C4 LOPO (1 seed).}"
     "\\label{tab:patterns}\n\\setlength{\\tabcolsep}{3pt}\\small\\begin{tabular}{l" + "ccc" * len(gm) + "}\\toprule\n"
     f"& {hdr} \\\\ {cm}\nPattern & {sub} \\\\\\midrule\n" + "\n".join(body) + "\n\\bottomrule\\end{tabular}\\end{table*}\n")
 

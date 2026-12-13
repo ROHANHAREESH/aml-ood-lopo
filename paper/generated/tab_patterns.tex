@@ -1,14 +1,14 @@
-\begin{table*}[t]\centering\caption{Recall on each pattern's test transactions when the pattern is in training (ID) and when it is withheld (LOPO). $\Delta$ = ID $-$ LOPO in recall points (positive = lost when unseen). GBTs: means over 3 seeds; GNNs: ID mean over 3 seeds, LOPO 1 seed.}\label{tab:patterns}
+\begin{table*}[t]\centering\caption{Recall on each pattern's test transactions when the pattern is in training (ID) and when it is withheld (LOPO). $\Delta$ = ID $-$ LOPO in recall points (positive = lost when unseen). All values are means over 3 seeds, except C4 LOPO (1 seed).}\label{tab:patterns}
 \setlength{\tabcolsep}{3pt}\small\begin{tabular}{lcccccccccccc}\toprule
 & \multicolumn{3}{c}{C1 GBT} & \multicolumn{3}{c}{C2 GBT+graph} & \multicolumn{3}{c}{C3 GNN} & \multicolumn{3}{c}{C4 GNN+time} \\ \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
 Pattern & ID & LOPO & $\Delta$ & ID & LOPO & $\Delta$ & ID & LOPO & $\Delta$ & ID & LOPO & $\Delta$ \\\midrule
-Bipartite & 0.270 & 0.243 & +2.7 & 0.450 & 0.401 & +5.0 & 0.450 & 0.162 & +28.8 & 0.252 & 0.054 & +19.8 \\
-Cycle & 0.309 & 0.300 & +0.9 & 0.465 & 0.404 & +6.1 & 0.639 & 0.642 & $-$0.3 & 0.590 & 0.514 & +7.6 \\
-Fan-in & 0.348 & 0.375 & $-$2.7 & 0.727 & 0.659 & +6.8 & 0.372 & 0.387 & $-$1.5 & 0.423 & 0.328 & +9.5 \\
-Fan-out & 0.395 & 0.360 & +3.6 & 0.805 & 0.821 & $-$1.7 & 0.924 & 0.986 & $-$6.2 & 0.743 & 0.979 & $-$23.6 \\
-Gather-scatter & 0.253 & 0.254 & $-$0.1 & 0.849 & 0.837 & +1.2 & 0.863 & 0.903 & $-$4.0 & 0.676 & 0.309 & +36.7 \\
-Random & 0.318 & 0.287 & +3.1 & 0.605 & 0.578 & +2.7 & 0.721 & 0.349 & +37.2 & 0.562 & 0.035 & +52.7 \\
-Scatter-gather & 0.329 & 0.278 & +5.2 & 0.802 & 0.726 & +7.5 & 0.638 & 0.794 & $-$15.6 & 0.680 & 0.333 & +34.7 \\
-Stack & 0.236 & 0.195 & +4.0 & 0.419 & 0.324 & +9.5 & 0.493 & 0.364 & +12.9 & 0.424 & 0.100 & +32.4 \\
-\midrule Mean & 0.307 & 0.286 & \textbf{+2.1} & 0.640 & 0.594 & \textbf{+4.6} & 0.637 & 0.573 & \textbf{+6.4} & 0.544 & 0.332 & \textbf{+21.2} \\
+Bipartite & 0.270 & 0.243 & +2.7 & 0.450 & 0.401 & +5.0 & 0.450 & 0.329 & +12.2 & 0.252 & 0.054 & +19.8 \\
+Cycle & 0.309 & 0.300 & +0.9 & 0.465 & 0.404 & +6.1 & 0.639 & 0.639 & 0.0 & 0.590 & 0.514 & +7.6 \\
+Fan-in & 0.348 & 0.375 & $-$2.7 & 0.727 & 0.659 & +6.8 & 0.372 & 0.389 & $-$1.7 & 0.423 & 0.328 & +9.5 \\
+Fan-out & 0.395 & 0.360 & +3.6 & 0.805 & 0.821 & $-$1.7 & 0.924 & 0.962 & $-$3.8 & 0.743 & 0.979 & $-$23.6 \\
+Gather-scatter & 0.253 & 0.254 & $-$0.1 & 0.849 & 0.837 & +1.2 & 0.863 & 0.846 & +1.7 & 0.676 & 0.309 & +36.7 \\
+Random & 0.318 & 0.287 & +3.1 & 0.605 & 0.578 & +2.7 & 0.721 & 0.554 & +16.7 & 0.562 & 0.035 & +52.7 \\
+Scatter-gather & 0.329 & 0.278 & +5.2 & 0.802 & 0.726 & +7.5 & 0.638 & 0.731 & $-$9.4 & 0.680 & 0.333 & +34.7 \\
+Stack & 0.236 & 0.195 & +4.0 & 0.419 & 0.324 & +9.5 & 0.493 & 0.412 & +8.1 & 0.424 & 0.100 & +32.4 \\
+\midrule Mean & 0.307 & 0.286 & \textbf{+2.1} & 0.640 & 0.594 & \textbf{+4.6} & 0.637 & 0.608 & \textbf{+3.0} & 0.544 & 0.332 & \textbf{+21.2} \\
 \bottomrule\end{tabular}\end{table*}
