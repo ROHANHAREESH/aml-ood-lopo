@@ -29,16 +29,16 @@ box(2.75, 2.75, 2.4, 1.55, "Temporal split", ["sorted by time, 60/20/20", "train
 box(2.75, 0.1, 2.4, 2.3, "ID  vs.  LOPO-p (×8)", ["ID: all patterns in training", "LOPO-p: transactions of", "pattern p removed from", "train + val labels;", "test set unchanged;", "edges stay visible", "(transductive)"], fc=GREY, ec=INK)
 arrow(2.45, 3.5, 2.75, 3.5); arrow(2.45, 1.25, 2.75, 1.25); arrow(3.95, 2.75, 3.95, 2.4)
 
-box(5.45, 3.35, 2.6, 0.95, "Transaction features only", ["C1  LightGBM;  MLP baseline"])
+box(5.45, 3.35, 2.6, 0.95, "Transaction features only", ["C1  LightGBM", "MLP  baseline (same features)"])
 box(5.45, 1.95, 2.6, 1.15, "+ Engineered structure", ["C2  LightGBM + 15 subgraph", "features (degrees, cycles, paths)"], lsize=7.6)
 box(5.45, 0.1, 2.6, 1.6, "+ Learned structure", ["C3  GNN: GINE + reverse", "message passing over the", "account graph", "C4  C3 + temporal features"], lsize=7.6)
 arrow(5.15, 1.4, 5.45, 3.8); arrow(5.15, 1.25, 5.45, 2.5); arrow(5.15, 1.1, 5.45, 0.9)
 
-box(8.35, 0.6, 2.2, 3.7, "Same protocol for all", ["fixed hyperparameters", "early stopping on", "  validation PR-AUC", "threshold = max", "  validation F1, frozen", "3 seeds (trees, MLP)", "every run logged in", "  runs.jsonl (config,", "  metrics, history)"], fc=GREY, ec=INK)
+box(8.35, 0.6, 2.2, 3.7, "Same protocol for all", ["fixed hyperparameters", "early stopping on", "  validation PR-AUC", "threshold = max", "  validation F1, frozen", "3 seeds per split", "  (C4 LOPO: 1 seed)", "every run logged in", "  runs.jsonl (config,", "  metrics, history)"], fc=GREY, ec=INK)
 arrow(8.05, 3.8, 8.35, 3.8); arrow(8.05, 2.5, 8.35, 2.5); arrow(8.05, 0.9, 8.35, 0.9)
 
 box(10.85, 2.6, 2.05, 1.7, "Test metrics", ["minority-class F1, PR-AUC", "precision / recall", "per-pattern recall", "per-pattern PR-AUC"], lsize=7.6)
-box(10.85, 0.1, 2.05, 2.2, "OOD gap", ["gap(p) = recall_ID(p)", "        − recall_LOPO(p)", "compared C1 → C2 → C3/C4:", "which structure", "generalizes to unseen", "patterns?"], fc=GREY, ec=INK, lsize=7.6)
+box(10.85, 0.1, 2.05, 2.2, "OOD gap", ["gap(p) = recall_ID(p)", "        − recall_LOPO(p)", "compared MLP/C1 → C2 → C3/C4:", "which representation", "generalizes to unseen", "patterns?"], fc=GREY, ec=INK, lsize=7.6)
 arrow(10.55, 3.45, 10.85, 3.45); arrow(11.875, 2.6, 11.875, 2.3)
 
 plt.tight_layout(pad=0.2)

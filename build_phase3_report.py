@@ -51,37 +51,41 @@ P("Rohan Hareesh &nbsp;·&nbsp; CS271 Topics in Machine Learning, Fall 2026 &nbs
 S.append(Spacer(1, 4))
 
 S.append(KeepTogether([Image(str(R / "fig_pipeline.png"), width=7.0 * inch, height=7.0 * inch * 1034 / 2860),
-                       Paragraph("<b>Figure 1.</b> Research pipeline. Every model passes through the same splits, training "
-                                 "protocol and metrics; the only thing that changes from C1 to C4 is how much of the "
-                                 "transaction graph the model can use.", cap)]))
+                       Paragraph("<b>Figure 1.</b> Research pipeline. Every model uses the same splits, training protocol and "
+                                 "evaluation metrics; the model family, graph representation and temporal information "
+                                 "vary across the configurations.", cap)]))
 
 P("1. Research process", h1)
 P("The question is how robust gradient-boosted trees and graph neural networks are when a laundering pattern is "
   "absent from training. Instead of the usual temporal benchmark, where every pattern appears in both training and "
   "test data, I create a <b>controlled distribution shift</b>: each of the eight laundering patterns is withheld from "
   "training in turn (leave-one-pattern-out, LOPO), and recall on that pattern is compared with the in-distribution (ID) "
-  "split on the <i>same</i> test transactions. Four model configurations add structural information step by step, so "
-  "the change in this ID-to-LOPO gap can be attributed to what each kind of structure contributes.")
+  "split on the <i>same</i> test transactions. Five model variants are evaluated: an MLP baseline, C1, C2, C3 and C4. "
+  "The C1–C4 configurations progressively incorporate engineered graph structure, learned graph structure and temporal "
+  "information, allowing the effects of progressively richer representations and model architectures to be compared "
+  "across the ID-to-LOPO gap.")
 
 P("2. Data and labelling", h1)
-P("IBM AML HI-Small (Altman et al., NeurIPS 2023) has 5.08M synthetic transactions between 515K accounts, 5,177 of "
+P("IBM AML HI-Small (Altman et al., NeurIPS 2023) has 5.08 million synthetic transactions involving 515,000 accounts, 5,177 of "
   "them laundering. A separate patterns file lists 370 laundering attempts, each tagged with one of eight typologies "
   "(fan-in, fan-out, gather-scatter, scatter-gather, cycle, stack, bipartite, random). I parse this file and match every "
-  "listed transaction back to the main table on (timestamp, banks, accounts, amount, currency, format); all 3,209 match. "
+  "listed transaction to the main table on (timestamp, banks, accounts, amount, currency, format); all 3,209 transactions matched. "
   "1,968 laundering transactions belong to no listed attempt (“unlabeled laundering”).")
 
 P("3. Splits", h1)
 B(["<b>Temporal 60/20/20:</b> transactions sorted by time; train Sep 1–6, validation Sep 6–8, test Sep 8–18 (2022).",
    "<b>ID:</b> train on every training transaction, all patterns present.",
-   "<b>LOPO-<i>p</i> (×8), label-withheld:</b> every transaction listed under pattern <i>p</i> is removed from the "
+   "<b>LOPO-<i>p</i> (×8), with labels withheld:</b> every transaction listed under pattern <i>p</i> is removed from the "
    "training and validation <i>labels</i>; unlabeled laundering stays in training as positives. The test set is "
    "unchanged, so ID and LOPO recall on <i>p</i> are measured on identical transactions.",
    "<b>Transductive graph access:</b> graph-based models (C2–C4) see every transaction as an edge, including test "
-   "and held-out ones, but never their labels — like a bank that sees all transfers but has no labels for a new tactic."])
+   "and held-out ones, but never their labels. This is analogous to a bank observing all transfers without having labels for a new "
+   "laundering tactic."])
 
 P("4. Models", h1)
 table([["Config.", "Model", "Input", "Tests"],
-       ["C1 / MLP", "LightGBM; 2-layer MLP (128-64)", "11 transaction features: log amounts, hour, weekday, same-bank, "
+       ["MLP", "2-layer MLP (128-64)", "The same 11 transaction features as C1", "Baseline (no structure)"],
+       ["C1", "LightGBM", "11 transaction features: log amounts, hour, weekday, same-bank, "
         "self-transfer, cross-currency, round-amount, currencies, payment format", "No structure (control)"],
        ["C2", "LightGBM", "C1 + 15 subgraph features of both accounts: in/out degree (whole period and same day), "
         "transaction counts, counterparty banks, reciprocity, 3-cycles and 2-hop paths through the edge", "Engineered structure"],
@@ -90,7 +94,7 @@ table([["Config.", "Model", "Input", "Tests"],
         "classified from [h<sub>src</sub>, h<sub>dst</sub>, transaction embedding]", "Learned structure"],
        ["C4", "GNN", "C3 + normalized timestamp and time of day on every transaction", "Temporal information"]],
       [0.65, 1.35, 3.85, 1.15])
-P("C3/C4 follow the multigraph GNN of Egressy et al. (AAAI 2024) in using reverse message passing, simplified to run "
+P("C3 and C4 are based on the multigraph GNN proposed by Egressy et al. (AAAI 2024), using its reverse message passing, simplified to run "
   "full-batch on a CPU: no port numbering or ego IDs, and parallel edges merged for message passing (1.02M pair edges "
   "instead of 5.08M), while classification stays per transaction.", small)
 
@@ -108,8 +112,8 @@ B(["<b>Overall:</b> minority-class F1, precision, recall and PR-AUC on the test 
    "<b>Per pattern:</b> recall on pattern-<i>p</i> test transactions at the frozen threshold, and PR-AUC of those "
    "transactions against all legitimate test transactions.",
    "<b>OOD gap:</b> gap(<i>p</i>) = recall<sub>ID</sub>(<i>p</i>) − recall<sub>LOPO-<i>p</i></sub>(<i>p</i>). Reported per "
-   "pattern and averaged, with seed standard deviations; a gap is treated as real only when it clearly exceeds the "
-   "seed-to-seed spread."])
+   "pattern and averaged, with seed standard deviations. A gap is considered clear only when it exceeds twice the "
+   "corresponding standard error of the seed-to-seed variation."])
 
 P("7. Experiment tracking and reproducibility", h1)
 P("Every run appends one JSON record to <font face='Courier'>results/runs.jsonl</font>: model, split, seed, all "
