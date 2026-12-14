@@ -13,7 +13,7 @@ Code: \url{https://github.com/ROHANHAREESH/aml-ood-lopo}}}
 \maketitle
 
 \begin{abstract}
-Anti-money-laundering (AML) detectors are almost always evaluated on splits in which every laundering typology appears in both training and test data, which measures recognition of known patterns rather than detection of new tactics. We construct a controlled out-of-distribution (OOD) protocol on the IBM AML HI-Small dataset: each of its eight labeled laundering patterns is withheld from training in turn (leave-one-pattern-out, LOPO) and recall on that pattern is compared with the standard in-distribution (ID) split on identical test transactions. We evaluate four configurations that add structural information step by step: gradient-boosted trees (GBT) on transaction features (C1), GBT with handcrafted subgraph features (C2), and an edge-classification graph neural network with reverse message passing without (C3) and with (C4) temporal features, plus an MLP baseline. Transaction-only models reach F1 \ConeF{} and show no OOD gap beyond seed noise (\ConeGapR{} recall points). Subgraph features raise F1 to \CtwoF{} but introduce a consistent gap: withholding a pattern lowers its PR-AUC for all eight patterns and its recall by \CtwoGapR{} points on average and up to \CtwoMaxGap{} for \CtwoMaxGapP{}, while held-out recall remains roughly twice that of C1. Our CPU-trained GNN (C3) reaches F1 \CthreeF{} and, over three seeds per split, shows no gap distinguishable from seed noise on any pattern; its held-out PR-AUC is even higher than in-distribution for \CthreeNnegA{} of 8 patterns. Because its seed variance is several times that of C2, this rules out only large GNN gaps.
+Anti-money-laundering (AML) detectors are almost always evaluated on splits in which every laundering typology appears in both training and test data, which measures recognition of known patterns rather than detection of new tactics. We construct a controlled out-of-distribution (OOD) protocol on the IBM AML HI-Small dataset: each of its eight labeled laundering patterns is withheld from training in turn (leave-one-pattern-out, LOPO) and recall on that pattern is compared with the standard in-distribution (ID) split on identical test transactions. We evaluate five model variants: an MLP baseline and gradient-boosted trees (GBT) on transaction features (C1), GBT with handcrafted subgraph features (C2), and an edge-classification graph neural network with reverse message passing without (C3) and with (C4) temporal features; C1--C4 progressively add engineered graph structure, learned graph structure and temporal information. Transaction-only models reach F1 \ConeF{} and show no OOD gap beyond seed noise (\ConeGapR{} recall points). Subgraph features raise F1 to \CtwoF{} but introduce a consistent gap: withholding a pattern lowers its PR-AUC for all eight patterns and its recall by \CtwoGapR{} points on average and up to \CtwoMaxGap{} for \CtwoMaxGapP{}, while held-out recall remains roughly twice that of C1. Our CPU-trained GNN (C3) reaches F1 \CthreeF{} and, over three seeds per split, shows no gap distinguishable from seed noise on any pattern; its held-out PR-AUC is even higher than in-distribution for \CthreeNnegA{} of 8 patterns. Because its seed variance is several times that of C2, this rules out only large GNN gaps.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -28,8 +28,8 @@ The literature recognizes this problem without quantifying it. Savage et al.~\ci
 The IBM synthetic AML dataset~\cite{altman2023} makes a controlled study possible because each laundering attempt is generated from a documented pattern. We ask: \emph{How robust are gradient-boosted trees and graph neural networks when detecting laundering patterns that are absent from training data?} Our contributions are:
 \begin{itemize}
 \item A leave-one-pattern-out (LOPO) protocol for IBM AML HI-Small that withholds the labels of one pattern from training and validation while keeping the test set identical, so the ID-to-LOPO gap is a like-for-like measurement.
-\item A comparison of five models whose access to graph structure increases step by step (transaction features, engineered subgraph features, learned message passing, temporal features), each run on the ID split and all eight LOPO splits (\Nruns{} logged runs).
-\item Evidence that engineered structure is what creates the OOD gap: transaction-only models lose nothing measurable, while subgraph features gain far more in-distribution and give part of that gain back on unseen patterns; whereas a message-passing GNN shows no detectable gap, although with much larger seed variance.
+\item A comparison of five model variants with progressively richer representations and architectures (transaction features, engineered subgraph features, learned message passing, temporal features), each run on the ID split and all eight LOPO splits (\Nruns{} logged runs).
+\item Evidence that engineered subgraph features introduce a consistent OOD gap: transaction-only models lose nothing measurable, while subgraph features gain far more in-distribution and give part of that gain back on unseen patterns; a message-passing GNN shows no detectable gap, although with much larger seed variance.
 \item Open, reproducible code with a one-command data download and a full experiment log.
 \end{itemize}
 
@@ -41,7 +41,7 @@ The IBM synthetic AML dataset~\cite{altman2023} makes a controlled study possibl
 \textbf{Distribution shift.} Weber et al.~\cite{weber2019} observe that all models fail after a dark-market shutdown in Elliptic. Continual graph learning for AML~\cite{deprez2025} studies adaptation once new labels arrive; we instead measure what is lost \emph{before} any update. GOOD~\cite{gui2022} benchmarks controlled shifts on graphs but not in AML. To our knowledge, no prior study withholds individual laundering typologies to measure detection of unseen patterns.
 
 \section{Methodology}
-Fig.~\ref{fig:pipeline} summarizes the pipeline. Every model passes through the same splits, training rules and metrics; only its access to the transaction graph changes.
+Fig.~\ref{fig:pipeline} summarizes the pipeline. Every model uses the same splits, training rules and metrics; the model family, graph representation and temporal information vary across configurations.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{fig_pipeline.pdf}
@@ -50,7 +50,7 @@ Fig.~\ref{fig:pipeline} summarizes the pipeline. Every model passes through the 
 \end{figure*}
 
 \subsection{Data and Pattern Labels}
-IBM AML HI-Small contains \Ntx{} transactions between 515K accounts, of which \Nlaund{} (0.10\%) are laundering. A separate file lists 370 laundering attempts, each generated from one of eight patterns (Table~\ref{tab:data}). We parse this file and match every listed transaction to the main table on timestamp, banks, accounts, amount, currency and payment format; all 3{,}209 listed transactions match. \Nnopat{} laundering transactions belong to no listed attempt; we call them \emph{unlabeled laundering}.
+IBM AML HI-Small contains \Ntx{} transactions involving 515{,}088 accounts, of which \Nlaund{} (0.10\%) are laundering. A separate file lists 370 laundering attempts, each generated from one of eight patterns (Table~\ref{tab:data}). We parse this file and match every listed transaction to the main table on timestamp, banks, accounts, amount, currency and payment format; all 3{,}209 listed transactions matched. \Nnopat{} laundering transactions belong to no listed attempt; we call them \emph{unlabeled laundering}.
 
 \input{generated/tab_data}
 
@@ -58,8 +58,8 @@ IBM AML HI-Small contains \Ntx{} transactions between 515K accounts, of which \N
 Transactions are sorted by time and split 60/20/20 into training (Sep.~1--6), validation (Sep.~6--8) and test (Sep.~8--18). The laundering rate rises over time (0.075\%, 0.107\%, 0.177\%).
 \begin{itemize}
 \item \textbf{ID:} train on all training transactions.
-\item \textbf{LOPO-$p$:} every transaction listed under pattern $p$ is removed from the training and validation \emph{labels}; unlabeled laundering stays in training as positives. The test set is unchanged. The experiment therefore withholds the \emph{known} labels of $p$; unlabeled instances of $p$, if any, may remain.
-\item \textbf{Transductive graph access:} graph-based models see every transaction as an edge, including test and held-out ones, but never their labels, mirroring a bank that observes all transfers but has no labels for a new tactic.
+\item \textbf{LOPO-$p$:} every transaction listed under pattern $p$ is removed from the training and validation sets (graph models still see it as an unlabeled edge); unlabeled laundering stays in training as positives. The test set is unchanged. The experiment therefore withholds the \emph{known} labels of $p$; unlabeled instances of $p$, if any, may remain.
+\item \textbf{Transductive graph access:} graph-based models see every transaction as an edge, including test and held-out ones, but never their labels. This is analogous to a bank observing all transfers without having labels for a new laundering tactic.
 \end{itemize}
 
 \subsection{Models}
@@ -72,7 +72,7 @@ Transactions are sorted by time and split 60/20/20 into training (Sep.~1--6), va
 \textbf{C4 (GNN + time).} C3 with the normalized timestamp and time of day added to each transaction's features.
 
 \subsection{Training and Model Selection}
-All models use fixed hyperparameters, applied identically to every split so that ID and LOPO differ only in the training labels. LightGBM: learning rate 0.02, 31 leaves, minimum 200 samples per leaf, L2 1.0, up to 1{,}500 rounds with early stopping (patience 150) on validation PR-AUC. MLP: Adam ($10^{-3}$), batch 4{,}096, positive weight 20, early stopping on validation PR-AUC. GNN: hidden size 32, Adam ($10^{-2}$), positive weight 10, up to 400 full-graph steps evaluated every 20, stopping after 5 evaluations without improvement. The decision threshold maximizes F1 on validation and is frozen before testing; under LOPO the validation set contains no pattern-$p$ labels, so the threshold cannot be tuned toward the unseen pattern.
+All models use fixed hyperparameters, applied identically to every split so that ID and LOPO differ only in the training and validation data. LightGBM: learning rate 0.02, 31 leaves, minimum 200 samples per leaf, L2 1.0, up to 1{,}500 rounds with early stopping (patience 150) on validation PR-AUC. MLP: Adam ($10^{-3}$), batch 4{,}096, positive weight 20, early stopping on validation PR-AUC. GNN: hidden size 32, Adam ($10^{-2}$), positive weight 10, up to 400 full-graph steps evaluated every 20, stopping after 5 evaluations without improvement. The decision threshold maximizes F1 on validation and is frozen before testing; under LOPO, pattern-$p$ transactions are excluded from the validation set used to choose it, so the threshold cannot be tuned toward the unseen pattern.
 
 \subsection{Evaluation}
 We report minority-class F1, precision, recall and PR-AUC on the test set, and for each pattern $p$ the recall on its test transactions at the frozen threshold and its PR-AUC against all legitimate test transactions. The OOD gap is
@@ -83,6 +83,8 @@ computed on identical test transactions, and analogously for PR-AUC. A positive 
 
 \section{Experiments}
 All experiments run on an Apple M5 (10 CPU cores, 16\,GB RAM) with Python 3.14, LightGBM 4.7, PyTorch 2.11 and PyTorch Geometric 2.8, on CPU only. C1, the MLP and C2 use 3 seeds on all nine splits; so does C3. C4, which performed worse than C3, uses 3 seeds on the ID split and 1 on the LOPO splits, because one GNN run takes about \CthreeSec{}\,s. Mean run times are \ConeSec{}\,s (C1), \MlpSec{}\,s (MLP) and \CtwoSec{}\,s (C2). Every run is logged with its configuration, metrics, threshold, runtime and, for the GNN, its validation curve. An earlier LightGBM configuration with a class weight of 10 stopped at the first boosting round for two of three seeds; it is kept in a separate log and excluded.
+
+\textbf{Reproducibility.} All code is public at \url{https://github.com/ROHANHAREESH/aml-ood-lopo}. The README gives a one-command download of the two dataset files from Kaggle, pinned package versions, and the exact command for every experiment (\texttt{prepare.py}, \texttt{graph\_features.py}, \texttt{baselines.py}, \texttt{gnn.py}, \texttt{summarize.py}). Every run appends a record with its configuration, seed, metrics, threshold and runtime to \texttt{results/runs.jsonl}, and every number, table and figure in this paper is generated from that log by \texttt{paper/make\_paper\_assets.py}.
 
 \section{Results}
 \input{generated/tab_overall}
@@ -119,7 +121,7 @@ Table~\ref{tab:patterns} and Fig.~\ref{fig:gap} compare recall on each pattern w
 \end{figure}
 
 \section{Discussion}
-\textbf{Structure is both the gain and the risk.} The models that use the transaction graph are far better in distribution, and the engineered-feature model is the only one that measurably and consistently loses detection on unseen patterns. The GNN, which learns structure end to end, shows no such loss within its (larger) noise; whether learned message passing truly transfers better than fixed subgraph counts is the most interesting open question our results raise. The loss is a fraction of the gain, so for a bank the structure-aware model remains the better choice even for new tactics; but benchmark numbers on standard splits overstate its performance on typologies absent from training, by up to \CtwoMaxGap{} recall points for C2.
+\textbf{Structure is both the gain and the risk.} The models that use the transaction graph are far better in distribution, and the engineered-feature model is the only one that measurably and consistently loses detection on unseen patterns. The GNN, which learns structure end to end, shows no such loss within its (larger) noise; whether learned message passing truly transfers better than fixed subgraph counts is the most interesting open question our results raise. Because C2 and C3 differ in both model family and graph representation, the contrast between them cannot be attributed to either factor alone. The loss is a fraction of the gain, so for a bank the structure-aware model remains the better choice even for new tactics; but benchmark numbers on standard splits overstate its performance on typologies absent from training, by up to \CtwoMaxGap{} recall points for C2.
 
 \textbf{Which patterns transfer.} Patterns whose shape overlaps with patterns still in training (fan-out, gather-scatter) transfer almost fully, while structurally distinctive ones (stack, cycle, bipartite) lose the most. This suggests that reporting a LOPO evaluation alongside the temporal split would reveal which typologies a detector truly generalizes to.
 
