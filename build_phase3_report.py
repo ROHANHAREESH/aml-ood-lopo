@@ -76,7 +76,7 @@ P("3. Splits", h1)
 B(["<b>Temporal 60/20/20:</b> transactions sorted by time; train Sep 1–6, validation Sep 6–8, test Sep 8–18 (2022).",
    "<b>ID:</b> train on every training transaction, all patterns present.",
    "<b>LOPO-<i>p</i> (×8), with labels withheld:</b> every transaction listed under pattern <i>p</i> is removed from the "
-   "training and validation <i>labels</i>; unlabeled laundering stays in training as positives. The test set is "
+   "training and validation sets (graph models still see it as an unlabeled edge); unlabeled laundering stays in training as positives. The test set is "
    "unchanged, so ID and LOPO recall on <i>p</i> are measured on identical transactions.",
    "<b>Transductive graph access:</b> graph-based models (C2–C4) see every transaction as an edge, including test "
    "and held-out ones, but never their labels. This is analogous to a bank observing all transfers without having labels for a new "
@@ -102,8 +102,9 @@ P("5. Training and model selection", h1)
 B(["<b>Same rules for every model:</b> fixed hyperparameters (no per-split tuning); early stopping on validation "
    "PR-AUC (LightGBM: lr 0.02, 31 leaves, patience 150 rounds; MLP: Adam 1e-3, patience 3 epochs; GNN: hidden 32, "
    "Adam 1e-2, up to 400 full-graph steps, evaluated every 20, patience 5 evaluations).",
-   "<b>Decision threshold:</b> the value that maximizes F1 on validation, frozen before testing. Under LOPO the "
-   "validation set contains no pattern <i>p</i>, so the threshold cannot be tuned toward the unseen pattern.",
+   "<b>Decision threshold:</b> the value that maximizes F1 on validation, frozen before testing. Under LOPO, "
+   "pattern-<i>p</i> transactions are excluded from the validation set used to choose the threshold (graph models "
+   "see them only as unlabeled edges), so the threshold cannot be tuned toward the unseen pattern.",
    "<b>Seeds:</b> 3 seeds for C1, MLP, C2 and the C3 GNN on all nine splits; C4, at about 15–30 minutes per GNN run on CPU, "
    "uses 3 seeds on the ID split and 1 seed on the LOPO splits."])
 
